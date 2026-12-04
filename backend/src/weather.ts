@@ -190,7 +190,10 @@ export class SingaporeWeatherClient {
     } = {},
   ) {}
 
-  private readonly responseCache = new Map<string, { promise: Promise<unknown>; expiresAt: number }>();
+  private readonly responseCache = new Map<
+    string,
+    { promise: Promise<unknown>; expiresAt: number }
+  >();
 
   async getCurrentWeather(latitude: number, longitude: number): Promise<WeatherSnapshot> {
     // The 2-hour forecast drives condition/area; station readings fill in current conditions.
@@ -207,7 +210,9 @@ export class SingaporeWeatherClient {
       twentyFourHour,
       fourDay,
     ] = await Promise.all([
-      this.fetchLatestForecastPayload().catch((error) => this.logSourceFailure('two-hr-forecast', error)),
+      this.fetchLatestForecastPayload().catch((error) =>
+        this.logSourceFailure('two-hr-forecast', error),
+      ),
       this.fetchNearestReading('air-temperature', latitude, longitude).catch((error) =>
         this.logSourceFailure('air-temperature', error),
       ),
@@ -688,7 +693,6 @@ function valueForRegion(
   if (!values || !region) return null;
   return numberOrNull(values[region]);
 }
-
 
 function defaultRegions(): RegionMetadata[] {
   return [

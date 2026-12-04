@@ -10,9 +10,11 @@ npm test                             # Vitest, backend tests only
 npx tsc -p frontend/tsconfig.json    # frontend typecheck (not covered by npm test)
 npm run db:generate                  # required after any change to backend/src/schema.ts
 npm run reset                        # delete local backend/weather.db
+npm run format                       # Prettier: rewrite frontend/ and backend/ (config: .prettierrc.json)
+npm run format:check                 # Prettier: report unformatted files without changing them
+npm run lint                         # ESLint (eslint.config.js): frontend, backend, scripts
+npm run lint:fix                     # ESLint with auto-fix
 ```
-
-There is no `lint` script.
 
 ## Read before working on…
 

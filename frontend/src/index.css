@@ -228,8 +228,7 @@
 
   --app-background:
     repeating-linear-gradient(0deg, rgba(57, 255, 136, 0.025) 0 1px, transparent 1px 32px),
-    repeating-linear-gradient(90deg, rgba(57, 255, 136, 0.025) 0 1px, transparent 1px 32px),
-    #07090b;
+    repeating-linear-gradient(90deg, rgba(57, 255, 136, 0.025) 0 1px, transparent 1px 32px), #07090b;
   --scrollbar-thumb: rgba(57, 255, 136, 0.25);
 
   --live: #39ff88;
@@ -554,7 +553,8 @@ input:focus-visible {
 /* ---- Theme hooks: Mission Control ----
  * Console look without touching layout: square corners, 1px hairlines, no blur,
  * green live readings and a corner timestamp chip on tiles (data-stamp). */
-[data-theme='mission'] :is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, button.rounded-full) {
+[data-theme='mission']
+  :is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, button.rounded-full) {
   border-radius: 0;
 }
 
