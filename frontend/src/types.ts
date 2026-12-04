@@ -41,6 +41,19 @@ export interface Location {
   weather: WeatherSnapshot;
 }
 
+export interface ForecastArea {
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
+/** Status of the "Use my location" flow, shown by the button. */
+export type GeolocationStatus =
+  | { state: 'idle' }
+  | { state: 'locating' }
+  | { state: 'notice'; message: string }
+  | { state: 'error'; message: string };
+
 export interface CreateLocationPayload {
   latitude: number;
   longitude: number;
@@ -57,6 +70,9 @@ export interface StoreValue {
   select: (id: number | null) => void;
   setAdding: (isAdding: boolean) => void;
   create: (payload: CreateLocationPayload) => Promise<void>;
+  geolocation: GeolocationStatus;
+  addCurrentLocation: () => Promise<void>;
+  clearGeolocationStatus: () => void;
   refresh: (id: number) => Promise<void>;
   remove: (id: number) => Promise<void>;
 }

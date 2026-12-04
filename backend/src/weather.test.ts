@@ -405,3 +405,59 @@ describe('SingaporeWeatherClient.getCurrentWeather', () => {
     });
   });
 });
+
+describe('SingaporeWeatherClient.getForecastAreas', () => {
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    fetchMock = vi.fn(async (url: string) => json(bodies[endpointOf(url)]));
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('returns area names with numeric centres, skipping incomplete entries', async () => {
+    fetchMock.mockImplementation(async () =>
+      json({
+        code: 0,
+        data: {
+          area_metadata: [
+            { name: 'Bishan', label_location: { latitude: '1.350772', longitude: '103.839' } },
+            { name: 'Changi', label_location: { latitude: 1.357, longitude: 103.987 } },
+            { label_location: { latitude: 1.3, longitude: 103.8 } },
+            { name: 'NoCoords' },
+            { name: 'Blank', label_location: { latitude: '', longitude: 103.8 } },
+            { name: 'Junk', label_location: { latitude: 'abc', longitude: 103.8 } },
+          ],
+          items: twoHourForecast.data.items,
+        },
+      }),
+    );
+
+    expect(await new SingaporeWeatherClient().getForecastAreas()).toEqual([
+      { name: 'Bishan', latitude: 1.350772, longitude: 103.839 },
+      { name: 'Changi', latitude: 1.357, longitude: 103.987 },
+    ]);
+  });
+
+  it('reuses the cached 2-hour forecast instead of fetching again', async () => {
+    const client = new SingaporeWeatherClient();
+    await client.getCurrentWeather(LAT, LON);
+    const areas = await client.getForecastAreas();
+
+    expect(areas.map((area) => area.name)).toEqual(['Bishan', 'Changi']);
+    const forecastCalls = fetchMock.mock.calls.filter(
+      ([url]) => endpointOf(url) === 'two-hr-forecast',
+    );
+    expect(forecastCalls).toHaveLength(1);
+  });
+
+  it('throws a provider error when the 2-hour forecast is unavailable', async () => {
+    fetchMock.mockImplementation(async () => json({}, 500));
+    await expect(new SingaporeWeatherClient().getForecastAreas()).rejects.toThrow(
+      'Weather provider returned HTTP 500',
+    );
+  });
+});

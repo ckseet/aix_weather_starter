@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { WeatherSnapshot } from '../weather.js';
+import type { ForecastArea, WeatherSnapshot } from '../weather.js';
 
 const weather: WeatherSnapshot = {
   condition: 'Cloudy',
@@ -30,6 +30,7 @@ const weather: WeatherSnapshot = {
 
 describe('locations API', () => {
   let tempDir: string;
+  let getForecastAreas: () => Promise<ForecastArea[]> = async () => [];
   let app: Awaited<ReturnType<typeof import('../server.js').createApp>>;
 
   beforeAll(async () => {
@@ -45,6 +46,7 @@ describe('locations API', () => {
         async getCurrentWeather() {
           return weather;
         },
+        getForecastAreas: () => getForecastAreas(),
       },
     });
   });
@@ -104,5 +106,34 @@ describe('locations API', () => {
       .expect(201);
     await request(app).delete(`/api/locations/${created.body.id}`).expect(204);
     await request(app).post('/api/locations').send({ latitude: 1.4, longitude: 103.9 }).expect(201);
+  });
+
+  it('lists forecast areas with names and numeric centres', async () => {
+    getForecastAreas = async () => [
+      { name: 'Bishan', latitude: 1.350772, longitude: 103.839 },
+      { name: 'Changi', latitude: 1.357, longitude: 103.987 },
+    ];
+    const response = await request(app).get('/api/areas').expect(200);
+    expect(response.body).toEqual({
+      areas: [
+        { name: 'Bishan', latitude: 1.350772, longitude: 103.839 },
+        { name: 'Changi', latitude: 1.357, longitude: 103.987 },
+      ],
+    });
+  });
+
+  it('returns an empty area list when the provider has no area metadata', async () => {
+    getForecastAreas = async () => [];
+    const response = await request(app).get('/api/areas').expect(200);
+    expect(response.body).toEqual({ areas: [] });
+  });
+
+  it('returns 502 with a detail when the provider is unavailable', async () => {
+    const { WeatherProviderError } = await import('../weather.js');
+    getForecastAreas = async () => {
+      throw new WeatherProviderError('Weather provider rate limit reached (HTTP 429)');
+    };
+    const response = await request(app).get('/api/areas').expect(502);
+    expect(response.body).toEqual({ detail: 'Weather provider rate limit reached (HTTP 429)' });
   });
 });

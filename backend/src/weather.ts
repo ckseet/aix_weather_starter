@@ -174,6 +174,12 @@ export interface WeatherSnapshot {
   daily_forecast: DailyForecast[];
 }
 
+export interface ForecastArea {
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
 export class SingaporeWeatherClient {
   constructor(
     private readonly options: {
@@ -273,6 +279,26 @@ export class SingaporeWeatherClient {
 
   async fetchLatestForecastPayload(): Promise<ForecastPayload> {
     return this.fetchJson(`${this.apiBaseUrl()}/v2/real-time/api/two-hr-forecast`);
+  }
+
+  /**
+   * Named forecast areas and their centres, from the 2-hour forecast's area metadata.
+   * Shares the cached 2-hour forecast response with getCurrentWeather.
+   */
+  async getForecastAreas(): Promise<ForecastArea[]> {
+    const payload = await this.fetchLatestForecastPayload();
+    if (payload.code !== undefined && payload.code !== 0) {
+      throw new WeatherProviderError(payload.errorMsg ?? 'Weather provider returned an error');
+    }
+    const root = payload.data ?? payload;
+    const areas: ForecastArea[] = [];
+    for (const area of root.area_metadata ?? []) {
+      const latitude = coordinateOrNull(area.label_location?.latitude);
+      const longitude = coordinateOrNull(area.label_location?.longitude);
+      if (!area.name || latitude === null || longitude === null) continue;
+      areas.push({ name: area.name, latitude, longitude });
+    }
+    return areas;
   }
 
   async fetchNearestReading(
@@ -679,6 +705,12 @@ function latestTimestamp(timestamps: Array<string | null>): string | null {
       .filter((timestamp): timestamp is string => Boolean(timestamp))
       .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0] ?? null
   );
+}
+
+/** Like numberOrNull, but a blank string is missing rather than 0. */
+function coordinateOrNull(value: number | string | undefined): number | null {
+  if (value === null || (typeof value === 'string' && value.trim() === '')) return null;
+  return numberOrNull(value);
 }
 
 function numberOrNull(value: number | string | undefined): number | null {

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useStore } from '../state/store';
-import { PlusIcon } from './icons';
+import { LocateIcon, PlusIcon } from './icons';
 
 export function AddLocationForm() {
-  const { isAdding, setAdding, create } = useStore();
+  const { isAdding, setAdding, create, geolocation, addCurrentLocation } = useStore();
+  const locating = geolocation.state === 'locating';
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -53,6 +54,29 @@ export function AddLocationForm() {
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/60">
         New coordinate
       </p>
+      <button
+        type="button"
+        onClick={() => void addCurrentLocation()}
+        disabled={locating}
+        aria-busy={locating}
+        className="flex w-full items-center justify-center gap-2 rounded-md border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white/85 hover:bg-white/[0.16] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <LocateIcon />
+        <span>{locating ? 'Locating…' : 'Use my location'}</span>
+      </button>
+      <div role="status" aria-live="polite" className="empty:hidden">
+        {geolocation.state === 'notice' && (
+          <p className="rounded-md border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs text-white/80">
+            {geolocation.message}
+          </p>
+        )}
+        {geolocation.state === 'error' && (
+          <p className="theme-alert rounded-md border border-red-300/30 bg-red-500/15 px-2.5 py-1.5 text-xs text-red-100">
+            {geolocation.message}
+          </p>
+        )}
+      </div>
+      <p className="text-[11px] text-white/50">or enter coordinates</p>
       <div className="grid grid-cols-2 gap-2">
         <label className="grid gap-1">
           <span className="text-[11px] text-white/60">Latitude</span>

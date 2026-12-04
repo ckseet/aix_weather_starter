@@ -10,6 +10,19 @@
 - Log meaningful user actions with `logInteraction(event, metadata)` from `api.ts`.
 - Event names must match `/^[a-z][a-z0-9_.:-]{1,63}$/` (e.g. `location_created`, `theme_changed`). The backend returns 422 for anything else.
 
+## Use my location
+
+The "Use my location" button in `AddLocationForm` calls the store's `addCurrentLocation()` action, with helpers in `src/geolocation.ts`. The flow:
+
+1. The browser position is requested only on click (normal accuracy, 10 s timeout, positions up to 5 min old reused).
+2. Positions outside Singapore's bounds (lat 1.1–1.5, lon 103.6–104.1, the same as the backend) are refused before any request.
+3. The nearest area from `GET /api/areas` is chosen, and a location is created at **the area's centre**, never the raw position. If the area list can't be loaded, nothing is added.
+4. A `409` (area already saved) selects the existing location and shows "<Area> is already saved".
+
+Events: `geolocation_requested`, `geolocation_added`, `geolocation_already_saved`, `geolocation_denied`, `geolocation_outside_sg`, `geolocation_failed`.
+
+Browsers only expose geolocation on secure origins. Chrome and Firefox treat `http://*.localhost` as secure, so `http://weather-starter.localhost:1355` works. **Safari** may block it on the plain-HTTP address; run with `PORTLESS_HTTPS=1 npm run dev` instead.
+
 ## Themes (`frontend/src/theme/`)
 
 Adding a theme takes two steps:
